@@ -285,6 +285,8 @@ host machines, a simple `apt-get install mingw32` will be enough.
 
 On Arch, `mingw32` is installed by running `pacman -S mingw32-gcc`
 
+On openSUSE, `mingw32` is installed by running `zypper install mingw32-cross-gcc`
+
 On OSX, we no longer recommend the usage of MacPorts `mingw32` package because
 it stagnated in GCC version 3.4.5.
 
