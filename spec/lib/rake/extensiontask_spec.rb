@@ -378,6 +378,63 @@ describe Rake::ExtensionTask do
       end
     end
 
+    context 'make' do
+      around :each do |test|
+        original_make = ENV.delete('MAKE')
+        begin
+          test.run
+        ensure
+          ENV['MAKE'] = original_make
+        end
+      end
+
+      before :each do
+        @ext = Rake::ExtensionTask.new('extension_test')
+      end
+
+      it 'uses MAKE env when given' do
+        ENV['MAKE'] = 'my-make -j2'
+        @ext.send(:make).should eq('my-make -j2')
+      end
+
+      context 'on mswin' do
+        before :each do
+          stub_const('RUBY_PLATFORM', 'x64-mswin64_140')
+        end
+
+        def configure_args(args)
+          allow(RbConfig::CONFIG).to receive(:[]).and_call_original
+          allow(RbConfig::CONFIG).to receive(:[]).with('configure_args').and_return(args)
+        end
+
+        it 'uses MAKE env when given' do
+          configure_args('--with-make-prog=nmake --enable-shared')
+          ENV['MAKE'] = 'make'
+          @ext.send(:make).should eq('make')
+        end
+
+        it 'uses the make Ruby was built with' do
+          configure_args('--with-make-prog=make --enable-shared "CC=clang-cl" "--with-gnu-make"')
+          @ext.send(:make).should eq('make')
+        end
+
+        it 'falls back to nmake' do
+          configure_args('--enable-shared')
+          @ext.send(:make).should eq('nmake')
+        end
+
+        it 'uses the make the cross target Ruby was built with' do
+          configure_args('--with-make-prog=make --enable-shared')
+          Dir.mktmpdir do |dir|
+            rbconfig_file = File.join(dir, 'rbconfig.rb')
+            File.binwrite(rbconfig_file, %Q(  CONFIG["prefix"] = "C:/\x83\x86\x81[\x83U"\n  CONFIG["configure_args"] = "--with-make-prog=nmake --enable-shared"\n).b)
+            @ext.send(:make, rbconfig_file).should eq('nmake')
+          end
+          @ext.send(:make).should eq('make')
+        end
+      end
+    end
+
     context '(one extension whose name with directory prefixes)' do
       before :each do
         allow(Rake::FileList).to receive(:[]).and_return(["ext/prefix1/prefix2/extension_one/source.c"], [])
