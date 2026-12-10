@@ -942,6 +942,34 @@ describe Rake::ExtensionTask do
     end
   end
 
+  context 'fake.rb' do
+    before :each do
+      Rake.application.clear
+      allow(File).to receive(:exist?).and_call_original
+      allow(File).to receive(:exist?).with(File.expand_path("~/.rake-compiler/config.yml")).and_return(true)
+      allow(YAML).to receive(:load_file).and_return({})
+      allow_any_instance_of(Rake::CompilerConfig).to(
+        receive(:find).and_return(File.join(RbConfig::CONFIG["rubyarchdir"], "rbconfig.rb"))
+      )
+    end
+
+    it 'should load rbconfig.rb even when the target is the running Ruby' do
+      Dir.mktmpdir do |dir|
+        Dir.chdir(dir) do
+          Rake::ExtensionTask.new('extension_one') do |ext|
+            ext.cross_compile = true
+            ext.cross_platform = RUBY_PLATFORM
+          end
+          fake_rb = "tmp/#{RUBY_PLATFORM}/extension_one/#{RUBY_VERSION}/fake.rb"
+          FileUtils.mkdir_p(File.dirname(fake_rb))
+          Rake::Task[fake_rb].invoke
+
+          system(Gem.ruby, "-I#{File.dirname(fake_rb)}", "-rfake", "-e", "RbConfig::CONFIG").should be true
+        end
+      end
+    end
+  end
+
   private
   def ext_bin(extension_name)
     "#{extension_name}.#{RbConfig::CONFIG['DLEXT']}"

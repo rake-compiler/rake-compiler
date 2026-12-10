@@ -469,7 +469,9 @@ Java extension should be preferred.
           f.puts("require 'rbconfig'")
           f.puts("original_enable_shared = RbConfig::CONFIG['ENABLE_SHARED']")
           f.puts(fake_rb(for_platform, ruby_ver))
-          f.puts("require #{t.prerequisites.first.dump}")
+          # Use load, not require. The target may be the running Ruby itself,
+          # whose rbconfig.rb is already in $LOADED_FEATURES.
+          f.puts("load #{t.prerequisites.first.dump}")
           f.puts("RbConfig::CONFIG['ENABLE_SHARED'] = original_enable_shared")
         end
       end
