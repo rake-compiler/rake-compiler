@@ -422,6 +422,16 @@ describe Rake::ExtensionTask do
           configure_args('--enable-shared')
           @ext.send(:make).should eq('nmake')
         end
+
+        it 'uses the make the cross target Ruby was built with' do
+          configure_args('--with-make-prog=make --enable-shared')
+          Dir.mktmpdir do |dir|
+            rbconfig_file = File.join(dir, 'rbconfig.rb')
+            File.binwrite(rbconfig_file, %Q(  CONFIG["prefix"] = "C:/\x83\x86\x81[\x83U"\n  CONFIG["configure_args"] = "--with-make-prog=nmake --enable-shared"\n).b)
+            @ext.send(:make, rbconfig_file).should eq('nmake')
+          end
+          @ext.send(:make).should eq('make')
+        end
       end
     end
 

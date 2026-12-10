@@ -131,7 +131,7 @@ module Rake
       end
     end
 
-    def define_compile_tasks(for_platform = nil, ruby_ver = RUBY_VERSION)
+    def define_compile_tasks(for_platform = nil, ruby_ver = RUBY_VERSION, rbconfig_file = nil)
       # platform usage
       platf = for_platform || platform
 
@@ -199,7 +199,7 @@ Java extension should be preferred.
         warn_once(jruby_compile_msg) if defined?(JRUBY_VERSION)
 
         chdir tmp_path do
-          sh make
+          sh make(rbconfig_file)
           if binary_path != binary_base_name
             cp binary_base_name, binary_path
           end
@@ -446,7 +446,7 @@ Java extension should be preferred.
       mkmf_file = File.expand_path(File.join(File.dirname(rbconfig_file), '..', 'mkmf.rb'))
 
       # define compilation tasks for cross platform!
-      define_compile_tasks(for_platform, ruby_ver)
+      define_compile_tasks(for_platform, ruby_ver, rbconfig_file)
 
       # chain fake.rb and mkmf.rb to Makefile generation
       file "#{tmp_path}/Makefile" => ["#{tmp_path}/fake.rb",
@@ -533,23 +533,24 @@ Java extension should be preferred.
       "#{@ext_dir}/#{@config_script}"
     end
 
-    def make
-      unless @make
-        @make =
-          ENV['MAKE'] ||
-          if RUBY_PLATFORM =~ /mswin/ then
-            # Same as Gem::Ext::Builder.make. mswin Ruby may be built with GNU make.
-            RbConfig::CONFIG['configure_args'][/with-make-prog=(\w+)/, 1] || 'nmake'
-          else
-            find_make
-          end
-      end
+    def make(rbconfig_file = nil)
+      @make ||= {}
+      @make[rbconfig_file] ||=
+        ENV['MAKE'] ||
+        if RUBY_PLATFORM =~ /mswin/ then
+          # Same as Gem::Ext::Builder.make. mswin Ruby may be built with GNU make,
+          # and the Makefile is generated for the make of the target Ruby.
+          configure_args = rbconfig_file ? File.binread(rbconfig_file) : RbConfig::CONFIG['configure_args']
+          configure_args[/with-make-prog=(\w+)/, 1] || 'nmake'
+        else
+          find_make
+        end
 
-      unless @make
+      unless @make[rbconfig_file]
         raise "Couldn't find a suitable `make` tool. Use `MAKE` env to set an alternative."
       end
 
-      @make
+      @make[rbconfig_file]
     end
 
     def find_make
