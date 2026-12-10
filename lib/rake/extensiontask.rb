@@ -536,10 +536,12 @@ Java extension should be preferred.
     def make
       unless @make
         @make =
+          ENV['MAKE'] ||
           if RUBY_PLATFORM =~ /mswin/ then
-            'nmake'
+            # Same as Gem::Ext::Builder.make. mswin Ruby may be built with GNU make.
+            RbConfig::CONFIG['configure_args'][/with-make-prog=(\w+)/, 1] || 'nmake'
           else
-            ENV['MAKE'] || find_make
+            find_make
           end
       end
 
