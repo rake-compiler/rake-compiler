@@ -1,3 +1,18 @@
+### 1.3.4 / 2026-12-10
+
+* Improvements:
+  * GH-265: mswin: Added support for mswin Ruby built with GNU make.
+    `MAKE` environment variable is also used on mswin.
+    * Patch by Hiroshi SHIBATA
+
+* Fixes:
+  * GH-266: Fixed a bug that cross compilation for the running Ruby
+    version fails with `uninitialized constant RbConfig`.
+    * Patch by Hiroshi SHIBATA
+
+* Thanks:
+  * Hiroshi SHIBATA
+
 ### 1.3.3 / 2026-11-04
 
 * Improvements:
