@@ -219,6 +219,14 @@ describe Rake::JavaExtensionTask do
           extension.source_version = "1.8"
           (extension.send :java_target_args).should eq ["--release=8"]
         end
+
+        it 'should generate -target and -source build options on Java 8' do
+          stub_const("RUBY_PLATFORM", "java")
+          system = double("java.lang.System")
+          allow(system).to receive(:getProperty).with("java.specification.version").and_return("1.8")
+          stub_const("Java", double("Java", :java => double(:lang => double(:System => system))))
+          (extension.send :java_target_args).should eq ["-target", "8", "-source", "8"]
+        end
       end
     end
   end

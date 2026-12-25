@@ -315,7 +315,7 @@ execute the Rake compilation task using the JRuby interpreter.
     def release_flag_supported?
       return true unless RUBY_PLATFORM =~ /java/
 
-      Gem::Version.new(Java::java.lang.System.getProperty('java.version')) >= Gem::Version.new("9")
+      Gem::Version.new(Java::java.lang.System.getProperty('java.specification.version')) >= Gem::Version.new("9")
     end
   end
 end
